@@ -80,6 +80,11 @@ def run_allocation(max_trace_steps=500):
     conn = get_conn()
     cur = conn.cursor()
 
+    # Reset unallocated/waiting students to Pending for re-evaluation
+    cur.execute("DELETE FROM waiting_list WHERE student_id IN (SELECT student_id FROM students WHERE status IN ('Pending', 'Waiting'))")
+    cur.execute("UPDATE students SET status = 'Pending' WHERE status IN ('Pending', 'Waiting')")
+    conn.commit()
+
     # Load Pending Students
     students_rows = cur.execute(
         "SELECT * FROM students WHERE status = 'Pending'"
@@ -106,6 +111,7 @@ def run_allocation(max_trace_steps=500):
     hostel_name_map = {h["hostel_id"]: h["name"] for h in hostels_rows}
 
     room_map = {r["room_id"]: dict(r) for r in rooms_rows}
+    room_occupants = {r["room_id"]: set() for r in rooms_rows}
 
     # Pre-index Room IDs by Gender to instantly prune invalid gender rooms!
     male_room_ids = [rid for rid, r in room_map.items() if r["hostel_gender"] == "Male"]
@@ -177,7 +183,12 @@ def run_allocation(max_trace_steps=500):
             room = room_map[rid]
             if room["occupancy"] < room["capacity"]:
                 score, notes = _score_candidate_room(room, s, hostel_name_map)
-                if buddy_student and (room["capacity"] - room["occupancy"]) >= 2:
+                
+                # If buddy is already in this room!
+                if s.get("buddy_student_id") and s["buddy_student_id"] in room_occupants[rid]:
+                    score += 300
+                    notes += f", Buddy #{s['buddy_student_id']} in Room (+300)"
+                elif buddy_student and (room["capacity"] - room["occupancy"]) >= 2:
                     score += 150
                     notes += ", Buddy Co-Allocation Fit (+150)"
                 scored_candidates.append((score, rid, notes))
@@ -193,6 +204,7 @@ def run_allocation(max_trace_steps=500):
             room["occupancy"] += 1
             allocations[s["student_id"]] = room_id
             processed_students.add(s["student_id"])
+            room_occupants[room_id].add(s["student_id"])
 
             if s["is_medical_priority"] and room["is_ground_floor"]:
                 stats["medical_ground_matches"] += 1
@@ -205,6 +217,7 @@ def run_allocation(max_trace_steps=500):
                 room["occupancy"] += 1
                 allocations[buddy_student["student_id"]] = room_id
                 processed_students.add(buddy_student["student_id"])
+                room_occupants[room_id].add(buddy_student["student_id"])
                 buddy_allocated = True
                 stats["buddy_co_allocations"] += 1
                 log_trace("ALLOCATE", buddy_student, room, f"Buddy Co-Allocated with #{s['student_id']}", depth=index)
@@ -216,11 +229,13 @@ def run_allocation(max_trace_steps=500):
             room["occupancy"] -= 1
             del allocations[s["student_id"]]
             processed_students.remove(s["student_id"])
+            room_occupants[room_id].discard(s["student_id"])
 
             if buddy_allocated:
                 room["occupancy"] -= 1
                 del allocations[buddy_student["student_id"]]
                 processed_students.remove(buddy_student["student_id"])
+                room_occupants[room_id].discard(buddy_student["student_id"])
 
             stats["backtracks"] += 1
             log_trace("BACKTRACK", s, room, "Backtracking from dead-end branch", depth=index)
