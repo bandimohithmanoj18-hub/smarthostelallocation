@@ -10,7 +10,7 @@
   </div>
 </div>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; margin-bottom: 36px;">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; margin-bottom: 36px;">
   
   <!-- Form 1: Create Hostel Block -->
   <div class="card">
@@ -18,7 +18,7 @@
     <form action="{{ url_for('admin_config') }}" method="POST">
       <input type="hidden" name="action" value="create_hostel">
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
         <div class="form-group">
           <label>Hostel Name:</label>
           <input type="text" name="name" placeholder="e.g. E Block" required>
@@ -29,7 +29,7 @@
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
         <div class="form-group">
           <label>Gender Isolation:</label>
           <select name="gender" required>
@@ -53,7 +53,7 @@
         <input type="text" name="warden_name" placeholder="e.g. Dr. Rajesh Verma" required>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
         <div class="form-group">
           <label>Warden Phone:</label>
           <input type="text" name="warden_phone" placeholder="+91 98765 00000" required>
@@ -86,7 +86,7 @@
         </select>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
         <div class="form-group">
           <label>Floor Number:</label>
           <input type="number" name="floor_number" min="0" max="20" placeholder="e.g. 5" required>

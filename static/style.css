@@ -272,6 +272,7 @@ h3 { color: var(--primary-dark); margin-top: 0; font-size: 1.15rem; }
   flex-direction: column;
   gap: 6px;
   margin-bottom: 14px;
+  min-width: 0;
 }
 
 label {
@@ -281,9 +282,13 @@ label {
   color: var(--muted);
   gap: 6px;
   font-weight: 500;
+  min-width: 0;
 }
 
 input, select, textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 9px 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
