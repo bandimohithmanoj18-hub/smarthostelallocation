@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block title %}Interactive Backtracking Engine Visualizer{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Backtracking Algorithm Visualizer</h1>
+    <p>Step-by-step interactive inspection of constraint satisfaction decisions</p>
+  </div>
+  <div>
+    <form action="{{ url_for('admin_allocate') }}" method="POST" style="display: inline-block;">
+      <button type="submit" class="btn btn-emerald">🔁 Re-Run Algorithm</button>
+    </form>
+  </div>
+</div>
+
+<div class="vis-controls">
+  <button id="btnPlay" class="btn btn-sm">▶ Play</button>
+  <button id="btnPause" class="btn btn-sm btn-secondary" disabled>⏸ Pause</button>
+  <button id="btnPrev" class="btn btn-sm btn-secondary">⏮ Prev</button>
+  <button id="btnNext" class="btn btn-sm btn-secondary">⏭ Next</button>
+  <button id="btnReset" class="btn btn-sm btn-secondary">🔄 Reset</button>
+
+  <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+    <label for="speedSlider" style="margin: 0; font-size: 0.85rem;">Speed:</label>
+    <input type="range" id="speedSlider" min="20" max="800" value="150" style="width: 120px;">
+    <span id="speedVal" style="font-family: 'JetBrains Mono'; font-size: 0.85rem; color: var(--text-muted);">150ms</span>
+  </div>
+</div>
+
+<div class="vis-progress-bar">
+  <div id="visProgressFill" class="vis-progress-fill"></div>
+</div>
+
+<div class="vis-container">
+  <div>
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-title">
+        <span>Step <span id="currentStepIdx">0</span> / <span id="totalStepCount">0</span></span>
+        <span id="stepTypeBadge" class="badge badge-pending">IDLE</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div style="background: var(--bg-surface); padding: 16px; border-radius: 12px; border: var(--glass-border);">
+          <div style="font-size: 0.8rem; color: var(--accent-cyan); text-transform: uppercase; font-weight: 700; margin-bottom: 8px;">
+            👤 Target Student
+          </div>
+          <div style="font-size: 1.1rem; font-weight: 700;" id="stdName">--</div>
+          <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
+            ID: <span id="stdId" style="font-family: 'JetBrains Mono';">--</span> |
+            Year: <span id="stdYear" style="color: var(--accent-amber); font-weight: 700;">--</span> |
+            Gender: <span id="stdGender">--</span>
+          </div>
+          <div style="font-size: 0.85rem; margin-top: 8px; color: var(--text-muted);">
+            Pref Hostel: <strong id="stdPrefHostel" style="color: var(--text-main);">--</strong><br>
+            Pref Type: <strong id="stdPrefType" style="color: var(--text-main);">--</strong>
+          </div>
+        </div>
+
+        <div style="background: var(--bg-surface); padding: 16px; border-radius: 12px; border: var(--glass-border);">
+          <div style="font-size: 0.8rem; color: var(--accent-emerald); text-transform: uppercase; font-weight: 700; margin-bottom: 8px;">
+            🚪 Candidate Room
+          </div>
+          <div style="font-size: 1.1rem; font-weight: 700;" id="roomNumber">--</div>
+          <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
+            Hostel: <span id="roomHostel" style="color: var(--text-main);">--</span> |
+            Type: <span id="roomType">--</span>
+          </div>
+          <div style="font-size: 0.85rem; margin-top: 8px; color: var(--text-muted);">
+            Occupancy: <strong id="roomOccupancy" style="font-family: 'JetBrains Mono'; color: var(--accent-cyan);">--</strong>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 16px; padding: 12px; border-radius: 10px; background: rgba(255,255,255,0.03); border: var(--glass-border);">
+        <span style="font-weight: 600; color: var(--text-muted); font-size: 0.88rem;">Action Detail: </span>
+        <span id="stepDetail" style="font-family: 'JetBrains Mono'; font-size: 0.9rem; color: var(--text-main);">Load or run algorithm to start visualization...</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📜 Execution Step Log Stream</div>
+      <div id="logStream" class="vis-log-box"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-title">📊 State Monitor</div>
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: var(--glass-border);">
+          <span style="color: var(--text-muted);">Backtracks Encountered:</span>
+          <span id="monBacktracks" style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--accent-rose);">0</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: var(--glass-border);">
+          <span style="color: var(--text-muted);">Recursion Depth:</span>
+          <span id="monDepth" style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--accent-cyan);">0</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: var(--glass-border);">
+          <span style="color: var(--text-muted);">Execution Time:</span>
+          <span id="monTime" style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--accent-emerald);">-- ms</span>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-muted);">Satisfaction Score:</span>
+          <span id="monSat" style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--accent-amber);">-- %</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💡 Algorithm Guide</div>
+      <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+        <strong style="color: var(--accent-emerald);">ALLOCATE</strong>: Room passes gender, capacity & preference constraints. Tentatively assigned.<br><br>
+        <strong style="color: var(--accent-rose);">BACKTRACK</strong>: Sub-tree failed to reach full solution. Undoes assignment and tries next option.<br><br>
+        <strong style="color: var(--accent-amber);">WAITING</strong>: All candidate rooms exhausted for this student. Pushed to waiting queue.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+let traceData = [];
+let summaryData = {};
+let currentIdx = 0;
+let isPlaying = false;
+let playInterval = null;
+let speedMs = 150;
+
+const btnPlay = document.getElementById('btnPlay');
+const btnPause = document.getElementById('btnPause');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+const btnReset = document.getElementById('btnReset');
+const speedSlider = document.getElementById('speedSlider');
+const speedVal = document.getElementById('speedVal');
+const logStream = document.getElementById('logStream');
+
+speedSlider.addEventListener('input', (e) => {
+  speedMs = parseInt(e.target.value);
+  speedVal.textContent = speedMs + 'ms';
+  if (isPlaying) {
+    pause();
+    play();
+  }
+});
+
+btnPlay.addEventListener('click', play);
+btnPause.addEventListener('click', pause);
+btnNext.addEventListener('click', () => { pause(); stepNext(); });
+btnPrev.addEventListener('click', () => { pause(); stepPrev(); });
+btnReset.addEventListener('click', () => { pause(); jumpToStep(0); });
+
+async function loadTrace() {
+  try {
+    const res = await fetch('/api/visualizer');
+    const data = await res.json();
+    traceData = data.steps || [];
+    summaryData = data.summary || {};
+
+    document.getElementById('totalStepCount').textContent = traceData.length;
+    document.getElementById('monTime').textContent = (summaryData.elapsed_ms || '--') + ' ms';
+    document.getElementById('monSat').textContent = (summaryData.satisfaction_rate || '--') + ' %';
+
+    renderLogStream();
+    if (traceData.length > 0) {
+      jumpToStep(0);
+    }
+  } catch (err) {
+    console.error("Failed loading trace:", err);
+  }
+}
+
+function renderLogStream() {
+  logStream.innerHTML = '';
+  traceData.forEach((step, idx) => {
+    const div = document.createElement('div');
+    div.className = `vis-log-entry ${step.type}`;
+    div.id = `log-entry-${idx}`;
+    div.innerHTML = `
+      <span style="opacity: 0.5;">#${step.step_index}</span>
+      <span style="font-weight: 700; width: 80px;">${step.type}</span>
+      <span>Std #${step.student_id} (${step.student_name}) &rarr; ${step.room_number ? 'Room ' + step.room_number : 'Waiting Queue'} [${step.detail}]</span>
+    `;
+    div.addEventListener('click', () => {
+      pause();
+      jumpToStep(idx);
+    });
+    logStream.appendChild(div);
+  });
+}
+
+function jumpToStep(idx) {
+  if (traceData.length === 0) return;
+  currentIdx = Math.max(0, Math.min(idx, traceData.length - 1));
+
+  const step = traceData[currentIdx];
+  document.getElementById('currentStepIdx').textContent = currentIdx + 1;
+  
+  const pct = ((currentIdx + 1) / traceData.length) * 100;
+  document.getElementById('visProgressFill').style.width = pct + '%';
+
+  // Badge
+  const badge = document.getElementById('stepTypeBadge');
+  badge.textContent = step.type;
+  badge.className = 'badge ' + (
+    step.type === 'ALLOCATE' ? 'badge-allocated' :
+    step.type === 'BACKTRACK' ? 'badge-pending' :
+    step.type === 'WAITING' ? 'badge-waiting' : 'badge-pending'
+  );
+
+  // Student Info
+  document.getElementById('stdName').textContent = step.student_name || '--';
+  document.getElementById('stdId').textContent = '#' + (step.student_id || '--');
+  document.getElementById('stdYear').textContent = 'Yr ' + (step.year || '--');
+  document.getElementById('stdGender').textContent = step.gender || '--';
+  document.getElementById('stdPrefHostel').textContent = step.pref_hostel || '--';
+  document.getElementById('stdPrefType').textContent = step.pref_type || '--';
+
+  // Room Info
+  document.getElementById('roomNumber').textContent = step.room_number ? 'Room ' + step.room_number : 'N/A';
+  document.getElementById('roomHostel').textContent = step.hostel_name || 'N/A';
+  document.getElementById('roomType').textContent = step.room_type || 'N/A';
+  document.getElementById('roomOccupancy').textContent = step.occupancy || 'N/A';
+
+  document.getElementById('stepDetail').textContent = step.detail || '';
+  document.getElementById('monBacktracks').textContent = step.backtracks || 0;
+  document.getElementById('monDepth').textContent = step.depth || 0;
+
+  // Highlight active log
+  document.querySelectorAll('.vis-log-entry').forEach(el => el.style.opacity = '0.6');
+  const activeEl = document.getElementById(`log-entry-${currentIdx}`);
+  if (activeEl) {
+    activeEl.style.opacity = '1';
+    activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function stepNext() {
+  if (currentIdx < traceData.length - 1) {
+    jumpToStep(currentIdx + 1);
+  } else {
+    pause();
+  }
+}
+
+function stepPrev() {
+  if (currentIdx > 0) {
+    jumpToStep(currentIdx - 1);
+  }
+}
+
+function play() {
+  if (isPlaying || traceData.length === 0) return;
+  isPlaying = true;
+  btnPlay.disabled = true;
+  btnPause.disabled = false;
+
+  playInterval = setInterval(() => {
+    if (currentIdx >= traceData.length - 1) {
+      pause();
+    } else {
+      stepNext();
+    }
+  }, speedMs);
+}
+
+function pause() {
+  isPlaying = false;
+  btnPlay.disabled = false;
+  btnPause.disabled = true;
+  if (playInterval) {
+    clearInterval(playInterval);
+    playInterval = null;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadTrace);
+</script>
+{% endblock %}

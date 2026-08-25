@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Student Sign Up & Registration - Smart Hostel Platform{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Student Registration & Preference Application</h1>
+    <p>Create your student portal account and specify hostel room preferences</p>
+  </div>
+</div>
+
+<div style="max-width: 680px; margin: 0 auto 40px;">
+  <div class="card">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+      <div class="card-title" style="margin: 0;">📝 Create Student Account</div>
+      <a href="{{ url_for('login') }}" style="font-size: 0.88rem; color: var(--primary);">Already registered? Sign In &rarr;</a>
+    </div>
+    
+    <form method="POST">
+      <div style="background: rgba(56, 189, 248, 0.05); padding: 16px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 24px;">
+        <h4 style="margin: 0 0 12px; font-size: 0.95rem; color: var(--primary);">🔐 Account Credentials</h4>
+        
+        <div class="form-group">
+          <label>Username / Handle:</label>
+          <input type="text" name="username" placeholder="e.g. alex_j" required>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label>Password:</label>
+            <input type="password" name="password" placeholder="Minimum 4 characters" required>
+          </div>
+
+          <div class="form-group">
+            <label>Confirm Password:</label>
+            <input type="password" name="confirm_password" placeholder="Re-enter password" required>
+          </div>
+        </div>
+      </div>
+
+      <div style="background: rgba(168, 85, 247, 0.05); padding: 16px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 24px;">
+        <h4 style="margin: 0 0 12px; font-size: 0.95rem; color: var(--accent-purple, #a855f7);">🎓 Academic Profile</h4>
+        
+        <div class="form-group">
+          <label>Full Name:</label>
+          <input type="text" name="name" placeholder="e.g. Alex Johnson" required>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label>Gender:</label>
+            <select name="gender" required>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Academic Year:</label>
+            <select name="year" required>
+              <option value="4">4th Year (Senior Priority)</option>
+              <option value="3">3rd Year</option>
+              <option value="2">2nd Year</option>
+              <option value="1" selected>1st Year</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label>Department / Branch:</label>
+            <input type="text" name="department" placeholder="e.g. CSE, ECE, MECH" required>
+          </div>
+
+          <div class="form-group">
+            <label>Current GPA (0.0 - 10.0):</label>
+            <input type="number" step="0.01" min="0.0" max="10.0" name="gpa" value="8.00" required>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 24px; margin-top: 8px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+            <input type="checkbox" name="is_outstation" value="1" checked>
+            Outstation Student (Requires Hostel)
+          </label>
+
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+            <input type="checkbox" name="is_medical_priority" value="1">
+            Medical Priority (Ground Floor Allocation)
+          </label>
+        </div>
+      </div>
+
+      <div style="background: rgba(16, 185, 129, 0.05); padding: 16px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 24px;">
+        <h4 style="margin: 0 0 12px; font-size: 0.95rem; color: var(--accent-emerald, #10b981);">🏢 Hostel Preferences</h4>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label>Preferred Hostel Block:</label>
+            <select name="pref_hostel_id">
+              <option value="">Any Available Hostel</option>
+              {% for h in hostels %}
+                <option value="{{ h.hostel_id }}">{{ h.name }} ({{ h.gender }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Preferred Room Sharing:</label>
+            <select name="pref_room_type">
+              <option value="Single">Single (1 Bed)</option>
+              <option value="Duo" selected>Duo (2 Sharing)</option>
+              <option value="Trio">Trio (3 Sharing)</option>
+              <option value="Quad">Quad (4 Sharing)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label>Air Conditioning Preference:</label>
+            <select name="pref_ac">
+              <option value="Non-AC">Non-AC Room</option>
+              <option value="AC">AC Room</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Bathroom Preference:</label>
+            <select name="pref_bathroom">
+              <option value="Attached" selected>Attached Washroom</option>
+              <option value="Common">Common Washroom</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Mess / Food Preference:</label>
+          <select name="pref_mess">
+            <option value="Pure Veg">Pure Veg Mess</option>
+            <option value="Non-Veg">Non-Veg Mess</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-emerald" style="width: 100%; padding: 14px; font-size: 1.05rem;">
+        Complete Registration & Submit Preferences 🚀
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.db
+*.sqlite3
+.env
+.venv/
+venv/
+ENV/
+test_out.txt
+clean_test_log.txt
+scratch/

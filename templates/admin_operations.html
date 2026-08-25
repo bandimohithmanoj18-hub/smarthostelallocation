@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Operations Suite - Passes & Maintenance{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Student Operations Suite</h1>
+    <p>Review Outpass Leave Passes and Room Maintenance Complaints</p>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr; gap: 32px;">
+  
+  <!-- Section 1: Leave Pass Approvals -->
+  <div class="card">
+    <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <span>🎫 Overnight Leave Outpass Applications</span>
+        <span class="badge badge-waiting">{{ leaves|length }} Requests</span>
+      </div>
+
+      <div style="display: flex; gap: 6px;">
+        <a href="{{ url_for('admin_operations', leave_status='', ticket_status=selected_ticket_status) }}" class="btn btn-sm {% if not selected_leave_status %}btn-emerald{% else %}btn-secondary{% endif %}" style="padding: 2px 8px; font-size: 0.78rem;">All</a>
+        <a href="{{ url_for('admin_operations', leave_status='Pending', ticket_status=selected_ticket_status) }}" class="btn btn-sm {% if selected_leave_status == 'Pending' %}btn-emerald{% else %}btn-secondary{% endif %}" style="padding: 2px 8px; font-size: 0.78rem;">Pending</a>
+        <a href="{{ url_for('admin_operations', leave_status='Approved', ticket_status=selected_ticket_status) }}" class="btn btn-sm {% if selected_leave_status == 'Approved' %}btn-emerald{% else %}btn-secondary{% endif %}" style="padding: 2px 8px; font-size: 0.78rem;">Approved</a>
+        <a href="{{ url_for('admin_operations', leave_status='Rejected', ticket_status=selected_ticket_status) }}" class="btn btn-sm {% if selected_leave_status == 'Rejected' %}btn-emerald{% else %}btn-secondary{% endif %}" style="padding: 2px 8px; font-size: 0.78rem;">Rejected</a>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Pass ID</th>
+            <th>Student Name</th>
+            <th>Dept</th>
+            <th>Leave Type</th>
+            <th>Duration</th>
+            <th>Destination</th>
+            <th>Parent Phone</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if leaves %}
+            {% for l in leaves %}
+              <tr>
+                <td style="font-family: 'JetBrains Mono'; font-weight: 700;">#{{ l.id }}</td>
+                <td><strong>{{ l.student_name }}</strong></td>
+                <td>{{ l.department }}</td>
+                <td>{{ l.leave_type }}</td>
+                <td style="font-size: 0.85rem;">{{ l.from_date }} &rarr; {{ l.to_date }}</td>
+                <td>{{ l.destination }}</td>
+                <td style="font-family: 'JetBrains Mono';">{{ l.parent_phone }}</td>
+                <td>
+                  {% if l.status == 'Approved' %}
+                    <span class="badge badge-allocated">Approved</span>
+                  {% elif l.status == 'Rejected' %}
+                    <span class="badge badge-pending" style="color: var(--accent-rose);">Rejected</span>
+                  {% else %}
+                    <span class="badge badge-waiting">Pending</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if l.status == 'Pending' %}
+                    <form action="{{ url_for('admin_leave_status', leave_id=l.id, status='Approved') }}" method="POST" style="display: inline;">
+                      <button type="submit" class="btn btn-sm btn-emerald">Approve ✓</button>
+                    </form>
+                    <form action="{{ url_for('admin_leave_status', leave_id=l.id, status='Rejected') }}" method="POST" style="display: inline;">
+                      <button type="submit" class="btn btn-sm btn-rose">Reject ✕</button>
+                    </form>
+                  {% else %}
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Processed</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 20px;">No leave requests logged yet.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Section 2: Room Maintenance Complaints -->
+  <div class="card">
+    <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <span>🛠️ Room Maintenance Complaints</span>
+        <span class="badge badge-approved">{{ tickets|length }} Tickets</span>
+      </div>
+
+      <div style="display: flex; gap: 6px;">
+        <a href="{{ url_for('admin_operations', leave_status=selected_leave_status, ticket_status='') }}" class="btn btn-sm {% if not selected_ticket_status %}btn-emerald{% else %}btn-secondary{% endif %}" style="padding: 2px 8px; font-size: 0.78rem;">All</a>
+        <a href="{{ url_for('admin_operations', leave_status=selected_leave_status, ticket_status='Open') }}" class="btn btn-sm {% if selected_ticket_status == 'Open' %}btn-emerald{% else %}btn-secondary{% endif %}" style="padding: 2px 8px; font-size: 0.78rem;">Open</a>
+        <a href="{{ url_for('admin_operations', leave_status=selected_leave_status, ticket_status='In Progress') }}" class="btn btn-sm {% if selected_ticket_status == 'In Progress' %}btn-emerald{% else %}btn-secondary{% endif %}" style="padding: 2px 8px; font-size: 0.78rem;">In Progress</a>
+        <a href="{{ url_for('admin_operations', leave_status=selected_leave_status, ticket_status='Resolved') }}" class="btn btn-sm {% if selected_ticket_status == 'Resolved' %}btn-emerald{% else %}btn-secondary{% endif %}" style="padding: 2px 8px; font-size: 0.78rem;">Resolved</a>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Ticket ID</th>
+            <th>Student Name</th>
+            <th>Room</th>
+            <th>Category</th>
+            <th>Complaint Description</th>
+            <th>Logged Date</th>
+            <th>Status</th>
+            <th>Update Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if tickets %}
+            {% for t in tickets %}
+              <tr>
+                <td style="font-family: 'JetBrains Mono'; font-weight: 700;">#{{ t.id }}</td>
+                <td><strong>{{ t.student_name }}</strong></td>
+                <td style="font-family: 'JetBrains Mono'; font-weight: 600;">Room {{ t.room_number or 'N/A' }}</td>
+                <td><span class="badge badge-pending">{{ t.category }}</span></td>
+                <td style="font-size: 0.9rem;">{{ t.description }}</td>
+                <td style="font-size: 0.85rem; color: var(--text-muted);">{{ t.created_at }}</td>
+                <td>
+                  {% if t.status == 'Resolved' %}
+                    <span class="badge badge-allocated">Resolved</span>
+                  {% elif t.status == 'In Progress' %}
+                    <span class="badge badge-waiting">In Progress</span>
+                  {% else %}
+                    <span class="badge badge-pending" style="color: var(--accent-rose);">Open</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <form action="{{ url_for('admin_ticket_status', ticket_id=t.id, status='In Progress') }}" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-sm btn-amber" {% if t.status == 'In Progress' or t.status == 'Resolved' %}disabled{% endif %}>In Progress</button>
+                  </form>
+                  <form action="{{ url_for('admin_ticket_status', ticket_id=t.id, status='Resolved') }}" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-sm btn-emerald" {% if t.status == 'Resolved' %}disabled{% endif %}>Resolve ✓</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 20px;">No maintenance complaint tickets logged yet.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

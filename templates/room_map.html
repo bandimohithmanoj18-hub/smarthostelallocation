@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Hostel Floor Grid & Seat Map{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Hostel Floor Grid & Room Map</h1>
+    <p>Visual floor plan showing AC/Non-AC specs, floor year designations, and real-time seat occupancy</p>
+  </div>
+  <div style="display: flex; gap: 12px; align-items: center;">
+    <select id="filterHostel" style="padding: 8px 12px; border-radius: 8px; font-size: 0.9rem;">
+      <option value="ALL">All Hostel Blocks</option>
+      {% for h in hostels %}
+        <option value="{{ h.hostel_id }}">{{ h.name }} ({{ h.gender }})</option>
+      {% endfor %}
+    </select>
+
+    <select id="filterAC" style="padding: 8px 12px; border-radius: 8px; font-size: 0.9rem;">
+      <option value="ALL">All Amenities (AC & Non-AC)</option>
+      <option value="AC">AC Rooms Only</option>
+      <option value="Non-AC">Non-AC Rooms Only</option>
+    </select>
+
+    <select id="filterBathroom" style="padding: 8px 12px; border-radius: 8px; font-size: 0.9rem;">
+      <option value="ALL">All Washrooms (Attached & Common)</option>
+      <option value="Attached">Attached Washroom Only 🚿</option>
+      <option value="Common">Common Washroom Only 🚽</option>
+    </select>
+  </div>
+</div>
+
+<div id="gridContainer">
+  <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+    Loading hostel floor grid data...
+  </div>
+</div>
+
+<script>
+let gridData = [];
+
+async function loadGrid() {
+  try {
+    const res = await fetch('/api/rooms/grid');
+    gridData = await res.json();
+    renderGrid();
+  } catch (err) {
+    console.error("Failed loading grid:", err);
+  }
+}
+
+function renderGrid() {
+  const container = document.getElementById('gridContainer');
+  const selHostel = document.getElementById('filterHostel').value;
+  const selAC = document.getElementById('filterAC').value;
+  const selBath = document.getElementById('filterBathroom').value;
+
+  container.innerHTML = '';
+
+  gridData.forEach(hostel => {
+    if (selHostel !== 'ALL' && hostel.hostel_id.toString() !== selHostel) return;
+
+    const hostelSection = document.createElement('div');
+    hostelSection.className = 'hostel-section';
+
+    let hostelContent = `
+      <div class="hostel-header">
+        <div>
+          <h2 style="font-size: 1.4rem; font-weight: 700; margin: 0; color: var(--text-main);">
+            ${hostel.name} (${hostel.code})
+            <span class="badge ${hostel.gender === 'Male' ? 'badge-approved' : 'badge-waiting'}" style="margin-left: 8px;">
+              ${hostel.gender} Block
+            </span>
+          </h2>
+          <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 2px;">
+            Warden: <strong>${hostel.warden_name || 'N/A'}</strong> (${hostel.warden_phone}) &bull; Mess: <strong>${hostel.mess_type}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+
+    hostel.floors.forEach(floor => {
+      let filteredRooms = floor.rooms;
+      if (selAC !== 'ALL') {
+        filteredRooms = filteredRooms.filter(r => r.ac_type === selAC);
+      }
+      if (selBath !== 'ALL') {
+        filteredRooms = filteredRooms.filter(r => r.bathroom_type === selBath);
+      }
+
+      if (filteredRooms.length === 0) return;
+
+      hostelContent += `
+        <div class="floor-container">
+          <div class="floor-header">
+            <div>
+              <strong style="color: var(--text-main); font-size: 1.05rem;">
+                Floor ${floor.floor_number}
+                ${floor.is_ground_floor ? '<span class="badge badge-waiting">Ground Floor (Medical Access)</span>' : ''}
+              </strong>
+              <span class="badge badge-pending" style="margin-left: 8px;">
+                Yr ${floor.allowed_year} Designated Policy
+              </span>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">
+              ${filteredRooms.length} Rooms
+            </div>
+          </div>
+
+          <div class="room-grid">
+            ${filteredRooms.map(room => {
+              let seatDots = '';
+              for (let i = 0; i < room.capacity; i++) {
+                const isOcc = i < room.occupancy;
+                seatDots += `<div class="seat-dot ${isOcc ? 'occupied' : 'empty'}" title="${isOcc ? 'Occupied Seat' : 'Vacant Seat'}"></div>`;
+              }
+
+              const studentsList = room.students.map(s => `• ${s.name} (${s.department}, Yr ${s.year}, GPA ${s.gpa})`).join('\n') || 'No occupants';
+
+              return `
+                <div class="room-card ${room.is_full ? 'full' : ''}" title="Room ${room.room_number} (${room.room_type}, ${room.ac_type}, ${room.bathroom_type})\nFee: ₹${room.fee}\nOccupants:\n${studentsList}">
+                  <div class="room-num">${room.room_number}</div>
+                  <div style="font-size: 0.72rem; color: var(--text-muted);">${room.room_type} &bull; ${room.ac_type} &bull; ${room.bathroom_type === 'Attached' ? '🚿 Attached' : '🚽 Common'}</div>
+                  <div class="seat-dots">${seatDots}</div>
+                  <div style="font-size: 0.8rem; font-weight: 600; font-family: 'JetBrains Mono'; color: ${room.is_full ? 'var(--accent-rose)' : 'var(--accent-emerald)'}">
+                    ${room.occupancy}/${room.capacity}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    });
+
+    hostelSection.innerHTML = hostelContent;
+    container.appendChild(hostelSection);
+  });
+}
+
+document.getElementById('filterHostel').addEventListener('change', renderGrid);
+document.getElementById('filterAC').addEventListener('change', renderGrid);
+document.getElementById('filterBathroom').addEventListener('change', renderGrid);
+
+document.addEventListener('DOMContentLoaded', loadGrid);
+</script>
+{% endblock %}

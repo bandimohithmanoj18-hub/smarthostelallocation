@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}My Allocation Status - Smart Hostel Allocation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Check Allocation Status</h1>
+    <p>Search your student record to view allocated hostel & room assignment</p>
+  </div>
+</div>
+
+<div style="max-width: 560px; margin: 0 auto;">
+  <div class="card" style="margin-bottom: 24px;">
+    <div class="card-title">🔍 Student ID Lookup</div>
+
+    <form method="POST" style="display: flex; gap: 12px; align-items: flex-end;">
+      <div class="form-group" style="flex: 1; margin: 0;">
+        <label>Enter Student ID:</label>
+        <input type="number" name="student_id" placeholder="e.g. 101" required>
+      </div>
+      <button type="submit" class="btn">Search Record</button>
+    </form>
+  </div>
+
+  {% if student %}
+    <div class="card" style="border: 2px solid var(--accent-primary);">
+      <div class="card-title">
+        <span>👤 {{ student.name }}</span>
+        <span class="badge badge-{{ student.status|lower }}">{{ student.status }}</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.95rem;">
+        <div><strong>Student ID:</strong> <span style="font-family: 'JetBrains Mono';">#{{ student.student_id }}</span></div>
+        <div><strong>Academic Year:</strong> Year {{ student.year }}</div>
+        <div><strong>Department:</strong> {{ student.department }}</div>
+        <div><strong>Preferred Hostel:</strong> {{ pref_hostel.name if pref_hostel else 'N/A' }}</div>
+        <div><strong>Preferred Room Type:</strong> {{ student.pref_room_type }}</div>
+
+        {% if room %}
+          <div style="margin-top: 14px; padding: 16px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);">
+            <div style="color: var(--accent-emerald); font-weight: 700; margin-bottom: 6px; font-size: 1.05rem;">
+              🎉 Allocated Room Details:
+            </div>
+            <div><strong>Hostel Block:</strong> {{ room.hostel_name }}</div>
+            <div><strong>Room Number:</strong> <span style="font-family: 'JetBrains Mono'; font-weight: 700;">{{ room.room_number }}</span></div>
+            <div><strong>Room Type:</strong> {{ room.room_type }}</div>
+          </div>
+        {% elif student.status == 'Waiting' %}
+          <div style="margin-top: 14px; padding: 16px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3);">
+            <div style="color: var(--accent-amber); font-weight: 700; margin-bottom: 4px;">
+              ⏳ Placed on Priority Waiting Queue
+            </div>
+            <div style="font-size: 0.88rem; color: var(--text-muted);">
+              You are queued on the waiting list. When a vacant seat becomes available in an eligible hostel, your allocation will be updated automatically.
+            </div>
+          </div>
+        {% else %}
+          <div style="margin-top: 14px; padding: 16px; border-radius: 12px; background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.3);">
+            <div style="color: var(--text-muted); font-weight: 700;">
+              ℹ️ Pending Allocation Run
+            </div>
+            <div style="font-size: 0.88rem; color: var(--text-muted);">
+              Your registration has been received. Please check back after the administrator runs the allocation engine.
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% elif request.method == "POST" %}
+    <div class="flash-item flash-error">
+      <span>❌ No student record found for that ID. Please check the ID and try again.</span>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

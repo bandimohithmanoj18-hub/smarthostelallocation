@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Smart Hostel Allocation System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Allocation Command Center</h1>
+    <p>Constraint Satisfaction & Backtracking Engine Dashboard</p>
+  </div>
+  <div style="display: flex; gap: 12px;">
+    <form action="{{ url_for('admin_allocate') }}" method="POST">
+      <button type="submit" class="btn btn-emerald">🚀 Run Backtracking Engine</button>
+    </form>
+    <a href="{{ url_for('visualizer') }}" class="btn btn-secondary">🔬 Step Visualizer</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card cyan">
+    <div class="stat-lbl">Total Registered</div>
+    <div class="stat-val">{{ stats.students }}</div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);">Students in database</div>
+  </div>
+
+  <div class="stat-card emerald">
+    <div class="stat-lbl">Allocated</div>
+    <div class="stat-val">{{ stats.allocated }}</div>
+    <div style="font-size: 0.8rem; color: var(--accent-emerald);">Placed successfully</div>
+  </div>
+
+  <div class="stat-card amber">
+    <div class="stat-lbl">Waiting List</div>
+    <div class="stat-val">{{ stats.waiting }}</div>
+    <div style="font-size: 0.8rem; color: var(--accent-amber);">Queued for vacancy</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-lbl">Pending</div>
+    <div class="stat-val">{{ stats.pending }}</div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);">Awaiting next run</div>
+  </div>
+
+  <div class="stat-card rose">
+    <div class="stat-lbl">Total Capacity</div>
+    <div class="stat-val">{{ stats.total_occupancy }}/{{ stats.total_capacity }}</div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);">
+      {% if stats.total_capacity > 0 %}
+        {{ ((stats.total_occupancy / stats.total_capacity) * 100)|round(1) }}% Occupied
+      {% else %}
+        0% Occupied
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if trace_summary and trace_summary.elapsed_ms is defined %}
+<div class="card" style="margin-bottom: 32px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(6, 182, 212, 0.1) 100%);">
+  <div class="card-title">
+    <span>⚡ Last Algorithm Execution Stats</span>
+    <span class="badge badge-approved">{{ trace_summary.elapsed_ms }} ms</span>
+  </div>
+  
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-top: 12px;">
+    <div>
+      <div style="font-size: 0.85rem; color: var(--text-muted);">Allocation Rate</div>
+      <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-cyan); font-family: 'JetBrains Mono';">
+        {% if trace_summary.total_students and trace_summary.total_students > 0 %}
+          {{ ((trace_summary.allocated / trace_summary.total_students) * 100)|round(1) }}%
+        {% else %}
+          0%
+        {% endif %}
+      </div>
+    </div>
+    <div>
+      <div style="font-size: 0.85rem; color: var(--text-muted);">Backtrack Count</div>
+      <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-rose); font-family: 'JetBrains Mono';">
+        {{ trace_summary.backtracks or 0 }}
+      </div>
+    </div>
+    <div>
+      <div style="font-size: 0.85rem; color: var(--text-muted);">Buddy Co-Allocations</div>
+      <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-emerald); font-family: 'JetBrains Mono';">
+        {{ trace_summary.buddy_co_allocations or 0 }}
+      </div>
+    </div>
+    <div>
+      <div style="font-size: 0.85rem; color: var(--text-muted);">Medical Ground Matches</div>
+      <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-amber); font-family: 'JetBrains Mono';">
+        {{ trace_summary.medical_ground_matches or 0 }}
+      </div>
+    </div>
+    <div>
+      <div style="font-size: 0.85rem; color: var(--text-muted);">Total Evaluations</div>
+      <div style="font-size: 1.5rem; font-weight: 700; color: var(--text-main); font-family: 'JetBrains Mono';">
+        {{ trace_summary.evaluations or 0 }}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px;">
+  <div class="card">
+    <div class="card-title">🏢 Hostel Occupancy Rates</div>
+    <div style="height: 260px;">
+      <canvas id="hostelChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🎯 Preference Satisfaction Breakdown</div>
+    <div style="height: 260px;">
+      <canvas id="satisfactionChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const res = await fetch('/api/analytics');
+    const data = await res.json();
+
+    // Hostel Occupancy Chart
+    const hCtx = document.getElementById('hostelChart').getContext('2d');
+    new Chart(hCtx, {
+      type: 'bar',
+      data: {
+        labels: data.hostels ? data.hostels.map(h => h.name) : [],
+        datasets: [
+          {
+            label: 'Occupied Seats',
+            data: data.hostels ? data.hostels.map(h => h.occupancy) : [],
+            backgroundColor: '#2f5d50'
+          },
+          {
+            label: 'Total Capacity',
+            data: data.hostels ? data.hostels.map(h => h.capacity) : [],
+            backgroundColor: '#e2ddd6'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#2b2b2b' } } },
+        scales: {
+          x: { ticks: { color: '#2b2b2b' }, grid: { display: false } },
+          y: { ticks: { color: '#2b2b2b' }, grid: { color: 'rgba(0,0,0,0.06)' } }
+        }
+      }
+    });
+
+    // Satisfaction Doughnut Chart
+    const sCtx = document.getElementById('satisfactionChart').getContext('2d');
+    const summary = data.summary || {};
+    new Chart(sCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Allocated', 'Waiting List', 'Buddy Co-Allocations', 'Medical Ground Matches'],
+        datasets: [{
+          data: [
+            summary.allocated || 0,
+            summary.waiting || 0,
+            summary.buddy_co_allocations || 0,
+            summary.medical_ground_matches || 0
+          ],
+          backgroundColor: ['#2e7d4f', '#b0413e', '#2a5db0', '#b8860b']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'right', labels: { color: '#2b2b2b' } } }
+      }
+    });
+
+  } catch (err) {
+    console.error("Failed to render charts:", err);
+  }
+});
+</script>
+{% endblock %}

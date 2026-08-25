@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - Smart Hostel Management Platform{% endblock %}
+
+{% block content %}
+<div style="max-width: 440px; margin: 40px auto;">
+  <div class="card">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div class="brand-icon" style="width: 48px; height: 48px; font-size: 1.5rem; margin: 0 auto 12px; background: var(--primary); color: #fff;">🔐</div>
+      <h1 style="font-size: 1.6rem; font-weight: 700; color: var(--primary-dark);">Account Sign In</h1>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">Sign in to access your portal & preferences</p>
+    </div>
+
+    <form method="POST" id="loginForm">
+      <div style="display: flex; background: var(--bg); padding: 4px; border-radius: 8px; margin-bottom: 20px; border: 1px solid var(--border);">
+        <button type="button" id="tabStudent" class="btn btn-sm" style="flex: 1; background: var(--primary); color: #ffffff;" onclick="setRole('student')">
+          🎓 Student Login
+        </button>
+        <button type="button" id="tabAdmin" class="btn btn-sm btn-secondary" style="flex: 1; color: var(--text);" onclick="setRole('admin')">
+          ⚙️ Admin Login
+        </button>
+      </div>
+
+      <input type="hidden" name="role" id="roleInput" value="student">
+
+      <div class="form-group">
+        <label>Username / Student Handle:</label>
+        <input type="text" name="username" id="userInput" placeholder="e.g. student1 or admin" required>
+      </div>
+
+      <div class="form-group">
+        <label>Password:</label>
+        <input type="password" name="password" placeholder="••••••••" required>
+      </div>
+
+      <button type="submit" class="btn btn-emerald" style="width: 100%; margin-top: 8px; padding: 12px; font-size: 1rem;">
+        Sign In to Portal 🚀
+      </button>
+    </form>
+
+    <div style="margin-top: 20px; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
+      Don't have a student account? 
+      <a href="{{ url_for('register') }}" style="color: var(--primary); font-weight: 600;">Sign Up as Student 🚀</a>
+    </div>
+
+    <div style="margin-top: 20px; padding: 12px; background: rgba(56, 189, 248, 0.08); border-radius: 8px; border: 1px dashed var(--primary); font-size: 0.85rem; color: var(--text-muted);">
+      🔑 <strong>Initial Superadmin Login:</strong><br>
+      • Username: <code style="color: var(--primary); background: var(--bg); padding: 2px 6px; border-radius: 4px;">admin</code> | Password: <code style="color: var(--primary); background: var(--bg); padding: 2px 6px; border-radius: 4px;">admin123</code>
+    </div>
+  </div>
+</div>
+
+<script>
+function setRole(role) {
+  document.getElementById('roleInput').value = role;
+  const tabStudent = document.getElementById('tabStudent');
+  const tabAdmin = document.getElementById('tabAdmin');
+  const userInput = document.getElementById('userInput');
+
+  if (role === 'student') {
+    tabStudent.style.setProperty('background', 'var(--primary)', 'important');
+    tabStudent.style.setProperty('color', '#ffffff', 'important');
+    tabAdmin.style.setProperty('background', '#ffffff', 'important');
+    tabAdmin.style.setProperty('color', 'var(--text)', 'important');
+    userInput.placeholder = 'e.g. student1';
+  } else {
+    tabAdmin.style.setProperty('background', 'var(--primary)', 'important');
+    tabAdmin.style.setProperty('color', '#ffffff', 'important');
+    tabStudent.style.setProperty('background', '#ffffff', 'important');
+    tabStudent.style.setProperty('color', 'var(--text)', 'important');
+    userInput.placeholder = 'e.g. admin';
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Student Directory & Room Assignment{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Student Directory & Manual Room Management</h1>
+    <p>View registered student profiles, filter by department/year, and execute manual room assignments</p>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 24px;">
+  <form method="GET" action="{{ url_for('admin_students') }}" style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap;">
+    <div class="form-group" style="margin: 0; min-width: 200px;">
+      <label>Department / Branch:</label>
+      <select name="department" onchange="this.form.submit()">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d }}" {% if selected_dept == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin: 0; min-width: 160px;">
+      <label>Academic Year:</label>
+      <select name="year" onchange="this.form.submit()">
+        <option value="">All Years</option>
+        <option value="4" {% if selected_year == '4' %}selected{% endif %}>Year 4 (Senior)</option>
+        <option value="3" {% if selected_year == '3' %}selected{% endif %}>Year 3</option>
+        <option value="2" {% if selected_year == '2' %}selected{% endif %}>Year 2</option>
+        <option value="1" {% if selected_year == '1' %}selected{% endif %}>Year 1</option>
+      </select>
+    </div>
+
+    <a href="{{ url_for('admin_students') }}" class="btn btn-secondary btn-sm" style="padding: 10px 16px;">Clear Filters 🧹</a>
+  </form>
+</div>
+
+<!-- Student List -->
+<div class="card">
+  <div class="card-title" style="display: flex; justify-content: space-between; align-items: center;">
+    <span>👥 Registered Students ({{ students|length }})</span>
+  </div>
+
+  {% if students %}
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name / Username</th>
+            <th>Gender</th>
+            <th>Dept / Year</th>
+            <th>GPA</th>
+            <th>Medical</th>
+            <th>Current Room</th>
+            <th>Status</th>
+            <th>Manual Allocation & Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+            <tr>
+              <td style="font-family: 'JetBrains Mono'; font-weight: 600;">#{{ s.student_id }}</td>
+              <td>
+                <strong>{{ s.name }}</strong><br>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">@{{ s.username or 'no_login' }}</span>
+              </td>
+              <td>{{ s.gender }}</td>
+              <td>
+                <strong>{{ s.department }}</strong><br>
+                <span style="font-size: 0.8rem; color: var(--accent-cyan);">Year {{ s.year }}</span>
+              </td>
+              <td style="font-family: 'JetBrains Mono'; font-weight: 600;">{{ s.gpa }}</td>
+              <td>
+                {% if s.is_medical_priority %}
+                  <span class="badge badge-waiting">Ground Fl Req</span>
+                {% else %}
+                  <span style="font-size: 0.8rem; color: var(--text-muted);">Standard</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if s.allocated_room_id %}
+                  <strong style="color: var(--accent-emerald);">{{ s.hostel_name }} - Room {{ s.room_number }}</strong>
+                {% else %}
+                  <span style="font-size: 0.85rem; color: var(--text-muted);">Unallocated</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if s.status == 'Allocated' %}
+                  <span class="badge badge-allocated">Allocated</span>
+                {% elif s.status == 'Waiting' %}
+                  <span class="badge badge-waiting">Waiting</span>
+                {% else %}
+                  <span class="badge badge-pending">Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                  <!-- Assign Form -->
+                  <form action="{{ url_for('admin_student_assign', student_id=s.student_id) }}" method="POST" style="display: flex; gap: 6px;">
+                    <select name="allocated_room_id" required style="padding: 4px 8px; font-size: 0.8rem; max-width: 180px;">
+                      <option value="">Select Room...</option>
+                      {% for r in available_rooms %}
+                        {% if r.hostel_gender == s.gender %}
+                          <option value="{{ r.room_id }}">
+                            {{ r.hostel_name }} - Room {{ r.room_number }} ({{ r.room_type }}, {{ r.ac_type }}, {{ r.bathroom_type }})
+                          </option>
+                        {% endif %}
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-emerald" style="padding: 4px 8px; font-size: 0.78rem;">Assign</button>
+                  </form>
+
+                  {% if s.allocated_room_id %}
+                    <form action="{{ url_for('admin_student_unassign', student_id=s.student_id) }}" method="POST" style="display: inline;">
+                      <button type="submit" class="btn btn-sm btn-amber" style="padding: 4px 8px; font-size: 0.78rem;" onclick="return confirm('Vacate room for {{ s.name }}?')">Vacate</button>
+                    </form>
+                  {% endif %}
+
+                  <form action="{{ url_for('admin_student_delete', student_id=s.student_id) }}" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-sm" style="padding: 4px 8px; font-size: 0.78rem; border-color: #ef4444; color: #ef4444;" onclick="return confirm('Delete student {{ s.name }}?')">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 32px; color: var(--text-muted);">
+      No registered students found matching the selected filters.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

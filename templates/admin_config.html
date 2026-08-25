@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Hostel, Floor & Bulk Room Configurator{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Hostel, Floor & Room Configurator</h1>
+    <p>Configure Hostel Blocks, Dynamic Floors, Bulk Room Generation, Washroom Amenities, and Mess Rules</p>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; margin-bottom: 36px;">
+  
+  <!-- Form 1: Create Hostel Block -->
+  <div class="card">
+    <div class="card-title">🏢 Create Hostel Block & Assign Warden</div>
+    <form action="{{ url_for('admin_config') }}" method="POST">
+      <input type="hidden" name="action" value="create_hostel">
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Hostel Name:</label>
+          <input type="text" name="name" placeholder="e.g. E Block" required>
+        </div>
+        <div class="form-group">
+          <label>Block Code:</label>
+          <input type="text" name="code" placeholder="e.g. BLK-E" required>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Gender Isolation:</label>
+          <select name="gender" required>
+            <option value="Male">Male Hostel</option>
+            <option value="Female">Female Hostel</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Mess Facility:</label>
+          <select name="mess_type" required>
+            <option value="Pure Veg">Pure Veg Mess</option>
+            <option value="Non-Veg">Non-Veg Mess</option>
+            <option value="Flexi">Flexi Special Diet</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Assigned Warden Name:</label>
+        <input type="text" name="warden_name" placeholder="e.g. Dr. Rajesh Verma" required>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Warden Phone:</label>
+          <input type="text" name="warden_phone" placeholder="+91 98765 00000" required>
+        </div>
+
+        <div class="form-group">
+          <label>Warden Email:</label>
+          <input type="email" name="warden_email" placeholder="warden@hostel.edu" required>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-emerald" style="width: 100%; margin-top: 8px;">
+        Add Hostel Block 🏢
+      </button>
+    </form>
+  </div>
+
+  <!-- Form 2: Dynamic Floor Addition -->
+  <div class="card">
+    <div class="card-title">🏗️ Add Floor to Hostel Block</div>
+    <form action="{{ url_for('admin_config') }}" method="POST">
+      <input type="hidden" name="action" value="add_floor">
+
+      <div class="form-group">
+        <label>Select Hostel Block:</label>
+        <select name="hostel_id" required>
+          {% for h in hostels %}
+            <option value="{{ h.hostel_id }}">{{ h.name }} ({{ h.gender }}) - Currently {{ h.total_floors }} Floors</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Floor Number:</label>
+          <input type="number" name="floor_number" min="0" max="20" placeholder="e.g. 5" required>
+        </div>
+
+        <div class="form-group">
+          <label>Designated Academic Year:</label>
+          <select name="allowed_year">
+            <option value="">Any Year Allowed</option>
+            <option value="1">1st Year</option>
+            <option value="2">2nd Year</option>
+            <option value="3">3rd Year</option>
+            <option value="4">4th Year (Senior)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+          <input type="checkbox" name="is_ground_floor" value="1">
+          Ground Floor (Medical Priority Designated)
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 8px;">
+        Add Floor to Block 🏗️
+      </button>
+    </form>
+  </div>
+
+  <!-- Form 3: Bulk Room Generator -->
+  <div class="card" style="grid-column: 1 / -1; background: rgba(56, 189, 248, 0.04); border: 1px solid var(--primary);">
+    <div class="card-title" style="color: var(--primary);">⚡ Bulk Room Generator (Create Multiple Rooms)</div>
+    <form action="{{ url_for('admin_config') }}" method="POST">
+      <input type="hidden" name="action" value="create_rooms_batch">
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+        <div class="form-group">
+          <label>Select Floor:</label>
+          <select name="floor_id" required>
+            {% for f in floors %}
+              <option value="{{ f.floor_id }}">
+                {{ f.hostel_name }} - Floor {{ f.floor_number }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Room Prefix:</label>
+          <input type="text" name="prefix" placeholder="e.g. 1 or 5" value="1">
+        </div>
+
+        <div class="form-group">
+          <label>Start Number:</label>
+          <input type="number" name="start_index" value="1" min="1" required>
+        </div>
+
+        <div class="form-group">
+          <label>Number of Rooms to Create:</label>
+          <input type="number" name="count" value="10" min="1" max="50" required>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
+        <div class="form-group">
+          <label>Sharing Type:</label>
+          <select name="room_type" required>
+            <option value="Single">Single (1 Bed)</option>
+            <option value="Duo" selected>Duo (2 Beds)</option>
+            <option value="Trio">Trio (3 Beds)</option>
+            <option value="Quad">Quad (4 Beds)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>AC Amenity:</label>
+          <select name="ac_type" required>
+            <option value="Non-AC">Non-AC</option>
+            <option value="AC">Air Conditioned (AC)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Washroom Type:</label>
+          <select name="bathroom_type" required>
+            <option value="Attached" selected>Attached Washroom 🚿</option>
+            <option value="Common">Common Washroom 🚽</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Semester Fee (₹):</label>
+          <input type="number" name="fee_per_semester" value="35000" step="1000" required>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-emerald" style="width: 100%; padding: 12px; font-size: 1rem; margin-top: 8px;">
+        🚀 Generate Batch Rooms Now
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Configured Rooms Table -->
+<div class="card" style="margin-bottom: 36px;">
+  <div class="card-title">
+    <span>🚪 Configured Rooms Directory ({{ rooms|length }})</span>
+  </div>
+
+  {% if rooms %}
+    <div class="table-wrapper" style="max-height: 400px; overflow-y: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Hostel Block</th>
+            <th>Floor</th>
+            <th>Room Number</th>
+            <th>Sharing</th>
+            <th>AC Status</th>
+            <th>Washroom</th>
+            <th>Capacity</th>
+            <th>Fee / Sem</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rooms %}
+            <tr>
+              <td style="font-family: 'JetBrains Mono';">#{{ r.room_id }}</td>
+              <td><strong>{{ r.hostel_name }}</strong></td>
+              <td>Floor {{ r.floor_number }}</td>
+              <td style="font-family: 'JetBrains Mono'; font-weight: 700;">{{ r.room_number }}</td>
+              <td>{{ r.room_type }}</td>
+              <td>
+                <span class="badge {{ 'badge-allocated' if r.ac_type == 'AC' else 'badge-pending' }}">{{ r.ac_type }}</span>
+              </td>
+              <td>
+                <span class="badge {{ 'badge-approved' if r.bathroom_type == 'Attached' else 'badge-waiting' }}">
+                  {{ '🚿 Attached' if r.bathroom_type == 'Attached' else '🚽 Common' }}
+                </span>
+              </td>
+              <td style="font-family: 'JetBrains Mono';">{{ r.occupancy }}/{{ r.capacity }}</td>
+              <td style="font-family: 'JetBrains Mono';">₹{{ r.fee_per_semester }}</td>
+              <td>
+                {% if r.occupancy == 0 %}
+                  <form action="{{ url_for('admin_room_delete', room_id=r.room_id) }}" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-sm" style="padding: 2px 8px; font-size: 0.75rem; border-color: #ef4444; color: #ef4444;" onclick="return confirm('Delete empty Room {{ r.room_number }}?')">Delete</button>
+                  </form>
+                {% else %}
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Occupied</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 24px; color: var(--text-muted);">
+      No rooms created yet. Use the single or bulk generator forms above to add rooms.
+    </div>
+  {% endif %}
+</div>
+
+<!-- Hostel Blocks Overview -->
+<div class="card">
+  <div class="card-title">🏢 Configured Hostel Blocks</div>
+  
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+    {% for h in hostels %}
+      <div style="background: var(--bg-surface); padding: 18px; border-radius: 12px; border: var(--glass-border);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h3 style="font-size: 1.2rem; font-weight: 700;">{{ h.name }} ({{ h.code }})</h3>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <span class="badge {{ 'badge-approved' if h.gender == 'Male' else 'badge-waiting' }}">{{ h.gender }}</span>
+            <form action="{{ url_for('admin_hostel_delete', hostel_id=h.hostel_id) }}" method="POST" style="display: inline;">
+              <button type="submit" class="btn btn-sm" style="padding: 2px 6px; font-size: 0.7rem; border-color: #ef4444; color: #ef4444;" onclick="return confirm('Delete Hostel Block {{ h.name }}?')">&times;</button>
+            </form>
+          </div>
+        </div>
+
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+          Mess: <strong style="color: var(--text-main);">{{ h.mess_type }}</strong><br>
+          Warden: <strong style="color: var(--accent-cyan);">{{ h.warden_name or 'Not Assigned' }}</strong> ({{ h.warden_phone }})<br>
+          Total Floors: <strong>{{ h.total_floors }} Floors</strong>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Preferences & Buddy Pairing{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Hostel Preference Settings</h1>
+    <p>Configure room type, AC/Non-AC, Mess choices, and Buddy roommate co-allocation pairing</p>
+  </div>
+</div>
+
+<div style="max-width: 620px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-title">⚙️ Preference & Buddy Setup</div>
+
+    <form action="{{ url_for('student_preferences') }}" method="POST">
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="form-group">
+          <label>Preferred Room Type:</label>
+          <select name="pref_room_type" required>
+            <option value="Single" {% if student.pref_room_type == 'Single' %}selected{% endif %}>Single (1 Bed)</option>
+            <option value="Duo" {% if student.pref_room_type == 'Duo' %}selected{% endif %}>Duo (2 Beds)</option>
+            <option value="Trio" {% if student.pref_room_type == 'Trio' %}selected{% endif %}>Trio (3 Beds)</option>
+            <option value="Quad" {% if student.pref_room_type == 'Quad' %}selected{% endif %}>Quad (4 Beds)</option>
+          </select>
+        </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="form-group">
+          <label>Preferred Amenity:</label>
+          <select name="pref_ac" required>
+            <option value="Non-AC" {% if student.pref_ac == 'Non-AC' %}selected{% endif %}>Non-AC</option>
+            <option value="AC" {% if student.pref_ac == 'AC' %}selected{% endif %}>Air Conditioned (AC)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Bathroom Preference:</label>
+          <select name="pref_bathroom" required>
+            <option value="Attached" {% if student.pref_bathroom == 'Attached' %}selected{% endif %}>Attached Washroom</option>
+            <option value="Common" {% if student.pref_bathroom == 'Common' %}selected{% endif %}>Common Washroom</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="form-group">
+          <label>Preferred Hostel Block:</label>
+          <select name="pref_hostel_id">
+            <option value="">Any Available Hostel</option>
+            {% for h in hostels %}
+              <option value="{{ h.hostel_id }}" {% if student.pref_hostel_id == h.hostel_id %}selected{% endif %}>
+                {{ h.name }} ({{ h.gender }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Preferred Mess Choice:</label>
+          <select name="pref_mess" required>
+            <option value="Pure Veg" {% if student.pref_mess == 'Pure Veg' %}selected{% endif %}>Pure Veg Mess</option>
+            <option value="Non-Veg" {% if student.pref_mess == 'Non-Veg' %}selected{% endif %}>Non-Veg Mess</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top: 8px;">
+        <label>🤝 Preferred Roommate / Buddy Pairing:</label>
+        <select name="buddy_student_id">
+          <option value="">No Buddy Requested (Independent Allocation)</option>
+          {% for b in eligible_buddies %}
+            <option value="{{ b.student_id }}" {% if student.buddy_student_id == b.student_id %}selected{% endif %}>
+              {{ b.name }} ({{ b.department }}, Year {{ b.year }})
+            </option>
+          {% endfor %}
+        </select>
+        <span style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;">
+          Select a classmate of the same gender to request co-allocation in the same room.
+        </span>
+      </div>
+
+      <div style="margin: 16px 0; padding: 14px; background: #fdf8eb; border-radius: 8px; border: 1px solid #b8860b;">
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #2b2b2b; font-size: 0.95rem;">
+          <input type="checkbox" name="is_medical_priority" value="1" {% if student.is_medical_priority %}checked{% endif %} style="width: 18px; height: 18px; accent-color: var(--primary);">
+          <span><strong>Medical / Accessibility Priority Flag</strong> (Requires Ground Floor Assignment)</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-emerald" style="width: 100%; padding: 12px; font-size: 1rem;">
+        Save Updated Preferences 💾
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics - Smart Hostel Allocation System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Reports & Export Center</h1>
+    <p>Filtered allocation reports, occupancy breakdowns, waiting list queues, and change audit logs</p>
+  </div>
+  <div style="display: flex; gap: 10px;">
+    <a href="{{ url_for('api_export', report_type='allocation') }}" class="btn btn-secondary btn-sm">📥 Export Allocation CSV</a>
+    <a href="{{ url_for('api_export', report_type='waiting') }}" class="btn btn-secondary btn-sm">📥 Export Waiting List CSV</a>
+    <a href="{{ url_for('api_export', report_type='occupancy') }}" class="btn btn-secondary btn-sm">📥 Export Occupancy CSV</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+  <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: center;">
+    <div style="flex: 1; min-width: 240px;">
+      <input type="text" id="reportSearch" placeholder="🔍 Instant search by student name, ID, room, or hostel..." style="width: 100%;">
+    </div>
+    
+    <select id="filterDeptSelect" style="width: 180px;">
+      <option value="">All Departments</option>
+      {% for d in departments %}
+        <option value="{{ d }}">{{ d }}</option>
+      {% endfor %}
+    </select>
+
+    <select id="filterStatusSelect" style="width: 160px;">
+      <option value="">All Statuses</option>
+      <option value="Allocated">Allocated</option>
+      <option value="Waiting">Waiting</option>
+      <option value="Pending">Pending</option>
+    </select>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">
+    <span>📑 Master Student Allocation Report</span>
+    <span class="badge badge-approved" id="totalRowsCount">{{ allocation_report|length }} Students</span>
+  </div>
+
+  <div class="table-wrapper" style="max-height: 540px; overflow-y: auto;">
+    <table id="allocationTable">
+      <thead>
+        <tr>
+          <th>Student ID</th>
+          <th>Name</th>
+          <th>Gender</th>
+          <th>Dept</th>
+          <th>Year</th>
+          <th>Hostel</th>
+          <th>Room</th>
+          <th>Type</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in allocation_report %}
+          <tr class="report-row" data-dept="{{ row.department }}" data-status="{{ row.status }}">
+            <td style="font-family: 'JetBrains Mono';">#{{ row.student_id }}</td>
+            <td><strong>{{ row.name }}</strong></td>
+            <td>{{ row.gender }}</td>
+            <td>{{ row.department }}</td>
+            <td style="font-family: 'JetBrains Mono'; color: var(--accent-cyan);">Yr {{ row.year }}</td>
+            <td>{{ row.hostel_name or 'N/A' }}</td>
+            <td style="font-family: 'JetBrains Mono'; font-weight: 600;">{{ row.room_number or 'N/A' }}</td>
+            <td>{{ row.room_type or 'N/A' }}</td>
+            <td>
+              {% if row.status == 'Allocated' %}
+                <span class="badge badge-allocated">Allocated</span>
+              {% elif row.status == 'Waiting' %}
+                <span class="badge badge-waiting">Waiting</span>
+              {% else %}
+                <span class="badge badge-pending">Pending</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; margin-top: 32px;">
+  
+  <!-- Hostel Occupancy Summary -->
+  <div class="card">
+    <div class="card-title">🏢 Hostel Capacity & Occupancy Summary</div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Hostel</th>
+            <th>Gender</th>
+            <th>Total Capacity</th>
+            <th>Occupied</th>
+            <th>Occupancy Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in hostel_summary %}
+            {% set pct = ((h.total_occupancy / h.total_capacity) * 100)|round(1) if h.total_capacity > 0 else 0 %}
+            <tr>
+              <td><strong>{{ h.hostel_name }}</strong></td>
+              <td>{{ h.gender }}</td>
+              <td style="font-family: 'JetBrains Mono';">{{ h.total_capacity }}</td>
+              <td style="font-family: 'JetBrains Mono';">{{ h.total_occupancy }}</td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <div style="flex: 1; height: 6px; background: var(--bg-surface-elevated); border-radius: 3px; overflow: hidden;">
+                    <div style="width: {{ pct }}%; height: 100%; background: var(--accent-emerald);"></div>
+                  </div>
+                  <span style="font-size: 0.8rem; font-family: 'JetBrains Mono';">{{ pct }}%</span>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Room Change Log -->
+  <div class="card">
+    <div class="card-title">🔄 Room Change Request Audit Log</div>
+    <div class="table-wrapper" style="max-height: 280px; overflow-y: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Student Name</th>
+            <th>Req Room</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if change_report %}
+            {% for c in change_report %}
+              <tr>
+                <td style="font-family: 'JetBrains Mono';">#{{ c.id }}</td>
+                <td><strong>{{ c.name }}</strong> (ID #{{ c.student_id }})</td>
+                <td>Room {{ c.req_room_number or c.requested_room_id }}</td>
+                <td>
+                  {% if c.status == 'Approved' %}
+                    <span class="badge badge-allocated">Approved</span>
+                  {% else %}
+                    <span class="badge badge-waiting">Queued</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="4" style="text-align: center; color: var(--text-muted);">No room change requests logged yet.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const searchInput = document.getElementById('reportSearch');
+const deptSelect = document.getElementById('filterDeptSelect');
+const statusSelect = document.getElementById('filterStatusSelect');
+const rows = document.querySelectorAll('.report-row');
+const countBadge = document.getElementById('totalRowsCount');
+
+function filterTable() {
+  const query = searchInput.value.toLowerCase().trim();
+  const selectedDept = deptSelect.value;
+  const selectedStatus = statusSelect.value;
+  let visibleCount = 0;
+
+  rows.forEach(row => {
+    const text = row.textContent.toLowerCase();
+    const dept = row.getAttribute('data-dept');
+    const status = row.getAttribute('data-status');
+
+    const matchesQuery = !query || text.includes(query);
+    const matchesDept = !selectedDept || dept === selectedDept;
+    const matchesStatus = !selectedStatus || status === selectedStatus;
+
+    if (matchesQuery && matchesDept && matchesStatus) {
+      row.style.display = '';
+      visibleCount++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+
+  countBadge.textContent = visibleCount + ' Students';
+}
+
+searchInput.addEventListener('input', filterTable);
+deptSelect.addEventListener('change', filterTable);
+statusSelect.addEventListener('change', filterTable);
+</script>
+{% endblock %}

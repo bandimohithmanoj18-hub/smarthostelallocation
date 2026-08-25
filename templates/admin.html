@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Operations - Smart Hostel Allocation System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="header-title">
+    <h1>Admin Operations Center</h1>
+    <p>Data Seeding, Allocation Engine Controls, Vacancy Simulators & Queue Management</p>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 36px;">
+  
+  <!-- Database Management & Clean Slate Reset -->
+  <div class="card">
+    <div class="card-title">🧹 Database Management & Clean Slate</div>
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 16px;">
+      Wipe all test/demo data to start with a clean production slate. Keeps only the default admin account.
+    </p>
+
+    <form action="{{ url_for('admin_reset_db') }}" method="POST" style="margin-bottom: 20px;">
+      <button type="submit" class="btn btn-secondary" style="width: 100%; border-color: #ef4444; color: #ef4444;" onclick="return confirm('Wipe all current student registrations, hostels, rooms, and allocations to start clean?')">
+        🗑️ Reset Database to Clean Slate
+      </button>
+    </form>
+
+    <details style="font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 12px;">
+      <summary style="cursor: pointer; font-weight: 600; color: var(--primary);">🧪 Optional: Load Synthetic Demo Data (Dev Only)</summary>
+      <form action="{{ url_for('admin_seed') }}" method="POST" style="margin-top: 12px;">
+        <div class="form-group">
+          <label>Students:</label>
+          <input type="number" name="n_students" value="100" min="5" max="2000" required>
+        </div>
+
+        <div class="form-group">
+          <label>Rooms:</label>
+          <input type="number" name="n_rooms" value="40" min="5" max="1000" required>
+        </div>
+
+        <button type="submit" class="btn btn-amber btn-sm" onclick="return confirm('Load synthetic demo data?')">
+          💥 Populate Synthetic Test Data
+        </button>
+      </form>
+    </details>
+  </div>
+
+  <!-- Run Allocation Engine -->
+  <div class="card">
+    <div class="card-title">🚀 Backtracking Allocation Engine (Module 2)</div>
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 16px;">
+      Execute constraint satisfaction algorithm with seniority priority matching (Year 4 &rarr; 1) and preference scoring.
+    </p>
+
+    <form action="{{ url_for('admin_allocate') }}" method="POST" style="margin-top: 24px;">
+      <button type="submit" class="btn btn-emerald" style="width: 100%; padding: 14px; font-size: 1.05rem;">
+        ⚡ Execute Allocation Engine
+      </button>
+    </form>
+
+    <div style="margin-top: 16px; font-size: 0.82rem; color: var(--text-muted); text-align: center;">
+      Triggers recursive search tree and generates visualizer trace log.
+    </div>
+  </div>
+
+  <!-- Room Change Handler -->
+  <div class="card">
+    <div class="card-title">🔄 Process Room Change Request</div>
+    <form action="{{ url_for('admin_room_change') }}" method="POST">
+      <div class="form-group">
+        <label>Student ID:</label>
+        <input type="number" name="student_id" placeholder="e.g. 42" required>
+      </div>
+
+      <div class="form-group">
+        <label>Target Room ID:</label>
+        <select name="requested_room_id" required>
+          {% for r in rooms %}
+            <option value="{{ r.room_id }}">
+              {{ r.hostel_name }} - Room {{ r.room_number }} ({{ r.room_type }} - {{ r.occupancy }}/{{ r.capacity }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-secondary" style="width: 100%;">
+        Submit Change Request
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Vacancy Management & Room Actions -->
+<div class="card" style="margin-bottom: 36px;">
+  <div class="card-title">
+    <span>🚪 Room Occupancy & Vacancy Management</span>
+    <span style="font-size: 0.88rem; color: var(--text-muted);">Click 'Vacate Seat' to trigger auto-refill from waiting list</span>
+  </div>
+
+  <div class="table-wrapper" style="max-height: 400px; overflow-y: auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Hostel</th>
+          <th>Room Number</th>
+          <th>Room Type</th>
+          <th>Capacity</th>
+          <th>Occupancy</th>
+          <th>Status</th>
+          <th>Quick Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rooms %}
+          <tr>
+            <td><strong>{{ r.hostel_name }}</strong></td>
+            <td style="font-family: 'JetBrains Mono'; font-weight: 600;">{{ r.room_number }}</td>
+            <td>{{ r.room_type }}</td>
+            <td style="font-family: 'JetBrains Mono';">{{ r.capacity }}</td>
+            <td style="font-family: 'JetBrains Mono';">{{ r.occupancy }}</td>
+            <td>
+              {% if r.occupancy >= r.capacity %}
+                <span class="badge badge-pending">Full</span>
+              {% elif r.occupancy > 0 %}
+                <span class="badge badge-allocated">Partial</span>
+              {% else %}
+                <span class="badge badge-approved">Empty</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.occupancy > 0 %}
+                <form action="{{ url_for('admin_vacate', room_id=r.room_id) }}" method="POST" style="display: inline;">
+                  <button type="submit" class="btn btn-sm btn-amber" onclick="return confirm('Vacate 1 seat from Room {{ r.room_number }}?')">
+                    Vacate 1 Seat 🔓
+                  </button>
+                </form>
+              {% else %}
+                <span style="font-size: 0.8rem; color: var(--text-muted);">No occupants</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Priority Waiting Queue -->
+<div class="card">
+  <div class="card-title">
+    <span>⏳ Priority Waiting Queue</span>
+    <span class="badge badge-waiting">{{ waiting|length }} Students Queued</span>
+  </div>
+
+  {% if waiting %}
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Pos</th>
+            <th>Student ID</th>
+            <th>Name</th>
+            <th>Gender</th>
+            <th>Department</th>
+            <th>Year</th>
+            <th>Priority</th>
+            <th>Queued Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in waiting %}
+            <tr>
+              <td style="font-family: 'JetBrains Mono'; font-weight: 700; color: var(--accent-amber);">#{{ loop.index }}</td>
+              <td style="font-family: 'JetBrains Mono';">#{{ s.student_id }}</td>
+              <td><strong>{{ s.name }}</strong></td>
+              <td>{{ s.gender }}</td>
+              <td>{{ s.department }}</td>
+              <td style="color: var(--accent-cyan); font-weight: 700;">Year {{ s.year }}</td>
+              <td>
+                {% if s.priority > 0 %}
+                  <span class="badge badge-waiting">High Priority ({{ s.priority }})</span>
+                {% else %}
+                  <span class="badge badge-pending">Standard</span>
+                {% endif %}
+              </td>
+              <td style="font-size: 0.85rem; color: var(--text-muted);">{{ s.request_time }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 24px; color: var(--text-muted);">
+      🎉 Waiting list is currently empty! All students are placed or pending run.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
