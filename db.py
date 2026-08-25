@@ -1,19 +1,45 @@
 import sqlite3
 import os
+import shutil
 from werkzeug.security import generate_password_hash
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "hostel.db")
+def get_db_path():
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or not os.access(os.path.dirname(__file__), os.W_OK):
+        tmp_db = "/tmp/hostel.db"
+        orig_db = os.path.join(os.path.dirname(__file__), "hostel.db")
+        if not os.path.exists(tmp_db) and os.path.exists(orig_db):
+            try:
+                shutil.copy2(orig_db, tmp_db)
+            except Exception:
+                pass
+        return tmp_db
+    return os.path.join(os.path.dirname(__file__), "hostel.db")
+
+DB_PATH = get_db_path()
 SCHEMA_PATH = os.path.join(os.path.dirname(__file__), "schema.sql")
 
 
 def get_conn():
-    conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    db_path = get_db_path()
+    conn = sqlite3.connect(db_path, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA journal_mode = WAL")
-    conn.execute("PRAGMA synchronous = NORMAL")
-    conn.execute("PRAGMA cache_size = -64000") # 64MB Memory Cache
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+    except Exception:
+        pass
     conn.execute("PRAGMA temp_store = MEMORY")
+
+    # Auto init tables if DB is empty
+    try:
+        table = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+        if not table:
+            with open(SCHEMA_PATH, "r") as f:
+                conn.executescript(f.read())
+            ensure_default_admin(conn)
+    except Exception:
+        pass
+
     return conn
 
 
